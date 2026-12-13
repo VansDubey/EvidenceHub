@@ -1,9 +1,11 @@
 import logging
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
-from .database import check_database_connection
+from .database import check_database_connection, get_db
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,21 @@ def read_database_health():
         check_database_connection()
     except SQLAlchemyError as error:
         logger.exception("Database health check failed")
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "unavailable"},
+        ) from error
+
+    return {"status": "connected"}
+
+
+@app.get("/api/v1/database/session-health")
+def read_database_session_health(db: Session = Depends(get_db)):
+    """Verify a request-scoped database session can execute a query."""
+    try:
+        db.execute(text("SELECT 1")).scalar_one()
+    except SQLAlchemyError as error:
+        logger.exception("Database session health check failed")
         raise HTTPException(
             status_code=503,
             detail={"status": "unavailable"},
