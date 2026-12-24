@@ -1,0 +1,8 @@
+{
+  "catalog": "workspace",
+  "schema": "bronze",
+  "volume": "pubmed_raw",
+  "run_inventory_table": "bronze_run_inventory",
+  "batch_inventory_table": "bronze_batch_inventory",
+  "registration_receipts_directory": "registration_receipts"
+}
