@@ -1,146 +1,85 @@
-const dashboardCards = [
-  {
-    number: "—",
-    label: "Research Articles",
-    detail: "Curated biomedical literature",
-    icon: "01",
-  },
-  {
-    number: "05",
-    label: "Research Topics",
-    detail: "Gene-disease areas to explore",
-    icon: "02",
-  },
-  {
-    number: "—",
-    label: "Evidence Dossiers",
-    detail: "Findings ready for review",
-    icon: "03",
-  },
-];
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
+import { LoginPage } from "./auth/LoginPage.jsx";
+import { ArticleExplorerPage } from "./features/articles/ArticleExplorerPage.jsx";
+import { DossierDetailPage, DossiersPage } from "./features/dossiers/DossiersPage.jsx";
+import { ResearchChatPage } from "./features/chat/ResearchChatPage.jsx";
+import { QualityPage } from "./features/quality/QualityPage.jsx";
+import { TopicOverviewPage } from "./features/topics/TopicOverviewPage.jsx";
+import { RouteAwareLayout } from "./components/RouteAwareLayout.jsx";
 
-function App() {
+export function AppProviders({ children, initialUser = null }) {
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  }));
+
   return (
-    <div className="page-shell">
-      <header className="topbar">
-        <a className="brand" href="#home" aria-label="EvidenceHub home">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>EvidenceHub</span>
-        </a>
-        <nav className="navigation" aria-label="Main navigation">
-          <a className="nav-link active" href="#home">
-            Overview
-          </a>
-          <a className="nav-link" href="#workspace">
-            Workspace
-          </a>
-          <a className="nav-link" href="#about">
-            About
-          </a>
-        </nav>
-        <a className="topbar-action" href="#workspace">
-          Explore platform <span aria-hidden="true">↗</span>
-        </a>
-      </header>
-
-      <main id="home">
-        <section className="hero" id="about">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="eyebrow-dot" />
-              A clearer view of biomedical research
-            </p>
-            <h1>
-              Evidence for
-              <br />
-              <span>better discovery.</span>
-            </h1>
-            <p className="hero-description">
-              EvidenceHub brings biomedical literature and research findings
-              together, helping researchers explore evidence and shape it into
-              clear, reviewable insights.
-            </p>
-            <a className="primary-button" href="#workspace">
-              View your workspace <span aria-hidden="true">→</span>
-            </a>
-            <div className="hero-note">
-              <span className="note-line" />
-              Built for evidence-led biomedical research
-            </div>
-          </div>
-
-          <div className="hero-art" aria-label="Illustration of connected evidence">
-            <div className="art-orbit orbit-outer" />
-            <div className="art-orbit orbit-inner" />
-            <div className="art-center">
-              <div className="center-cross">+</div>
-              <span>RESEARCH</span>
-            </div>
-            <div className="orbit-node node-top">
-              <span className="node-symbol">⌕</span>
-              <span>Discover</span>
-            </div>
-            <div className="orbit-node node-right">
-              <span className="node-symbol">⌘</span>
-              <span>Connect</span>
-            </div>
-            <div className="orbit-node node-bottom">
-              <span className="node-symbol">✓</span>
-              <span>Review</span>
-            </div>
-            <div className="orbit-node node-left">
-              <span className="node-symbol">↗</span>
-              <span>Evidence</span>
-            </div>
-            <span className="art-caption">FROM LITERATURE TO INSIGHT</span>
-          </div>
-        </section>
-
-        <section className="workspace-section" id="workspace">
-          <div className="section-heading">
-            <div>
-              <p className="section-kicker">YOUR RESEARCH SPACE</p>
-              <h2>A foundation for discovery</h2>
-            </div>
-            <p className="section-intro">
-              Your evidence workspace will grow here as the platform takes
-              shape.
-            </p>
-          </div>
-
-          <div className="dashboard-grid">
-            {dashboardCards.map((card) => (
-              <article className="dashboard-card" key={card.label}>
-                <div className="card-topline">
-                  <span className="card-icon">{card.icon}</span>
-                  <span className="card-arrow" aria-hidden="true">
-                    ↗
-                  </span>
-                </div>
-                <p className="card-number">{card.number}</p>
-                <h3>{card.label}</h3>
-                <p className="card-detail">{card.detail}</p>
-              </article>
-            ))}
-          </div>
-          <p className="placeholder-note">
-            <span aria-hidden="true">✳</span> Dashboard figures are placeholders
-            while EvidenceHub is being built.
-          </p>
-        </section>
-      </main>
-
-      <footer className="footer">
-        <a className="footer-brand" href="#home">
-          EvidenceHub
-        </a>
-        <span>Biomedical research, made more navigable.</span>
-        <span>Early foundation · v0.1</span>
-      </footer>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider initialUser={initialUser}>{children}</AuthProvider>
+    </QueryClientProvider>
   );
 }
 
-export default App;
+function RequireAuth() {
+  const { user } = useAuth();
+  const location = useLocation();
+  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />;
+}
+
+function ForbiddenPage() {
+  return (
+    <main className="message-screen">
+      <section className="card message-card">
+        <p className="eyebrow">403</p>
+        <h1>Access denied</h1>
+        <p>Your account does not have permission to view this page.</p>
+        <a className="button button-primary" href="/">Back to overview</a>
+      </section>
+    </main>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <main className="message-screen">
+      <section className="card message-card">
+        <p className="eyebrow">404</p>
+        <h1>Page not found</h1>
+        <p>The page you requested does not exist.</p>
+        <a className="button button-primary" href="/">Back to overview</a>
+      </section>
+    </main>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/403" element={<ForbiddenPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<RouteAwareLayout />}>
+          <Route index element={<TopicOverviewPage />} />
+          <Route path="articles" element={<ArticleExplorerPage />} />
+          <Route path="chat" element={<ResearchChatPage />} />
+          <Route path="dossiers" element={<DossiersPage />} />
+          <Route path="dossiers/:id" element={<DossierDetailPage />} />
+          <Route path="quality" element={<QualityPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppProviders>
+        <AppRoutes />
+      </AppProviders>
+    </BrowserRouter>
+  );
+}
