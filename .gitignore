@@ -34,3 +34,15 @@ build/
 Thumbs.db
 
 Roadmap.md
+
+# Local data, scratch, and generated reports
+data/raw/
+data/silver/
+data/quarantine/
+data/reports/
+*.duckdb
+*.duckdb.wal
+*.parquet
+backend/scratch/
+
+frontend/docs/frontend_plan.md

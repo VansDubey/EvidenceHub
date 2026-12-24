@@ -6,6 +6,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .database import check_database_connection, get_db
+from .routers.articles import router as articles_router
+from .routers.topics import router as topics_router
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +16,9 @@ app = FastAPI(
     description="A biomedical research evidence platform.",
     version="0.1.0",
 )
+
+app.include_router(articles_router)
+app.include_router(topics_router)
 
 
 @app.get("/")
