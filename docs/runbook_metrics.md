@@ -153,3 +153,86 @@ DuckDB's Python parameter binding (`executemany` and parameterized multi-row `VA
   tests\test_bronze_validation.py tests\test_bronze_inventory.py `
   tests\test_bronze_ledger.py tests\test_bronze_upload.py -q
 ```
+
+---
+
+## 7. Day 2: Gold Layer, Alembic Migration & PostgreSQL Serving Load (`FR-M03`, `AC-02`)
+
+### Day 2 Step Time Log (`2026-12-24` – `2026-12-25`, UTC)
+
+| Step | Description | UTC Start | UTC End | Duration | Result |
+|---|---|---|---|---|---|
+| 0.1 | Read-only audit of PG 18.7, Alembic, models, and Silver DuckDB | 19:14:06 | 19:14:18 | 11.81 s | PG 18.7 connected; `pgvector` absent on native Windows PG; Silver readable (`53,200` articles) |
+| 1.1 | Author `docs/gold_contract.md` and `backend/data_engineering/gold/` | 19:18:10 | 19:18:22 | 12 s | `ATTACH ... (READ_ONLY)` DuckDB Gold pipeline; `py_compile` exit 0 |
+| 1.2 | Run Gold pipeline on full run `20261220T054033Z_b4b2487608` | 19:22:28 | 19:22:36 | 8.46 s wall (3.73 s elapsed) | `gold.duckdb` 115.3 MB; 53,200 articles, 8,000 sampled, 175 trends, 18,961 MeSH freq, 7 DQ rules |
+| 2.1 | Add SQLAlchemy models & Alembic migration `d2f8a4b1c9e0` | 19:25:33 | 19:26:55 | 1 m 22 s | Conditional `pgvector` (`vector(384)` vs `DOUBLE PRECISION[]`), `UNIQUE NULLS NOT DISTINCT` on `topic_year_trends` |
+| 2.2 | Run `alembic upgrade head` & verify live PG 18.7 catalog | 19:29:22 | 19:29:28 | 5.88 s | Revision `d2f8a4b1c9e0`; 14 public tables, `article_search_view`, 10/10 new indexes |
+| 3.1 | Implement `backend/data_engineering/gold/pg_loader.py` | 19:33:12 | 19:34:18 | 1 m 06 s | `psycopg` v3 `COPY` staging + `ON CONFLICT DO UPDATE` + `TEST-*` cleanup |
+| 3.2 | Run `pg_loader.py` twice back-to-back (idempotency check) | 19:36:43 | 19:37:10 | 26.91 s wall | Run 1: 11.64 s; Run 2: 12.08 s; 100% identical counts, 0 duplicates |
+| 4.1 | AC-02 read-only SQL spot checks on PostgreSQL (3 filters) | 19:40:21 | 19:40:24 | 3.11 s | **0 difference** across all 3 filters (`brca1` 2020–2024, `egfr` 2023, `hbb` all years) |
+| 5.1 | Add `tests/test_gold_pipeline.py`; run full suite & `git diff --check` | 19:42:15 | 19:42:38 | 23 s | **114 passed, 42 subtests passed** (9.42 s); `git diff --check` exit 0 |
+
+### Gold DuckDB Outputs (`data/gold/pubmed/20261220T054033Z_b4b2487608/gold.duckdb`)
+
+- **File size:** 120,860,672 bytes (~115.3 MB) · **Elapsed:** 3.727 s
+- `article_search_view`: **53,200** rows / **53,200** distinct PMIDs (**8,000** with `in_embedding_sample = true`: **237** `hbb`, **884** `tp53`)
+- `topic_year_trends`: **175** rows, `SUM(article_count)` = **53,303** (`brca1`: 16,526; `cftr`: 13,411; `egfr`: 22,212; `hbb`: 237; `tp53`: 917); includes **3** `publication_year IS NULL` rows (33 links) and **3** `publication_year = 2027` rows (12 links)
+- `mesh_term_frequency`: **18,961** rows (**10,491** distinct descriptors — exact match to Silver)
+- `data_quality_results`: **7** rules persisted, each reconciling `passed_count + failed_count = 53,200`
+
+### PostgreSQL Idempotent Load (Step 3.2: Run 1 vs. Run 2)
+
+| PostgreSQL Table / Check | Expected | After Run 1 (11.635 s) | After Run 2 (12.083 s) | Match |
+|---|---:|---:|---:|---|
+| `topics` | 5 | 5 | 5 | Identical |
+| `articles` *(0 `TEST-*` remaining)* | 53,200 | 53,200 | 53,200 | Identical |
+| `articles WHERE in_embedding_sample = true` | 8,000 | 8,000 | 8,000 | Identical |
+| `mesh_terms` *(0 `TEST-MESH-*` remaining)* | 10,491 | 10,491 | 10,491 | Identical |
+| `article_topics` | 53,303 | 53,303 | 53,303 | Identical |
+| `topic_year_trends` *(incl. 3 `NULL`-year rows)* | 175 | 175 | 175 | Identical |
+| `mesh_term_frequency` | 18,961 | 18,961 | 18,961 | Identical |
+| `data_quality_results` | 7 | 7 | 7 | Identical |
+| `users` *(unchanged)* | 2 | 2 | 2 | Identical |
+| `article_search_view` *(SQL view)* | 53,200 | 53,200 | 53,200 | Identical |
+
+Synthetic cleanup removed `6` `TEST-*` articles and `3` `TEST-MESH-*` rows on Run 1 (`0` on Run 2; `0` `dossier_citations` affected).
+
+### AC-02 Spot-Check Results (Step 4.1 — 0 Difference Across All 3 Filters)
+
+| Filter | Gold `topic_year_trends` | Raw SQL `COUNT(DISTINCT pmid)` | Difference | Result |
+|---|---:|---:|---:|---|
+| Filter 1: `brca1`, `publication_year BETWEEN 2020 AND 2024` | 4,002 | 4,002 | 0 | Pass |
+| — per-year (`2020 / 2021 / 2022 / 2023 / 2024`) | `799 / 813 / 821 / 775 / 794` | `799 / 813 / 821 / 775 / 794` | 0 each | Pass |
+| Filter 2: `egfr`, `publication_year = 2023` | 1,429 | 1,429 | 0 | Pass |
+| Filter 3: `hbb`, all years (incl. `NULL`) | 237 | 237 | 0 | Pass |
+
+```sql
+-- AC-02 Spot-Check Pattern (run directly against PostgreSQL)
+SELECT COALESCE(SUM(article_count), 0) FROM topic_year_trends
+WHERE topic_slug = 'brca1' AND publication_year BETWEEN 2020 AND 2024;
+
+SELECT COUNT(DISTINCT a.pmid)
+FROM articles a
+JOIN article_topics at2 ON at2.article_id = a.id
+JOIN topics t ON t.id = at2.topic_id
+WHERE lower(t.gene_name) = 'brca1' AND a.publication_year BETWEEN 2020 AND 2024;
+```
+
+### Day 2 Reproducible CLI Commands
+
+```powershell
+# Build Gold DuckDB from read-only Silver (run from backend/)
+.\.venv\Scripts\python.exe -m data_engineering.gold.pipeline `
+  ..\data\silver\pubmed\20261220T054033Z_b4b2487608\silver.duckdb
+
+# Apply Alembic migration (run from backend/)
+.\.venv\Scripts\alembic.exe upgrade head
+
+# Load Silver & Gold idempotently into PostgreSQL (run from backend/)
+.\.venv\Scripts\python.exe -m data_engineering.gold.pg_loader `
+  ..\data\silver\pubmed\20261220T054033Z_b4b2487608\silver.duckdb `
+  ..\data\gold\pubmed\20261220T054033Z_b4b2487608\gold.duckdb
+
+# Run full backend test suite (run from backend/)
+.\.venv\Scripts\python.exe -m pytest tests -q --tb=short
+```

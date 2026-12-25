@@ -38,6 +38,7 @@ Roadmap.md
 # Local data, scratch, and generated reports
 data/raw/
 data/silver/
+data/gold/
 data/quarantine/
 data/reports/
 *.duckdb
@@ -46,3 +47,4 @@ data/reports/
 backend/scratch/
 
 frontend/docs/frontend_plan.md
+daywise.md
