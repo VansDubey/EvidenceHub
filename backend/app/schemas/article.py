@@ -1,21 +1,38 @@
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 
-class ArticleSummaryResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class AbstractSectionResponse(BaseModel):
+    label: str
+    text: str
 
-    id: int
+
+class ArticleResponse(BaseModel):
+    id: str
     pmid: str
     title: str
     journal: str | None
     publication_date: date | None
+    publication_year: int | None
+    publication_type: list[str]
+    authors: list[str]
+    abstract: str | None
+    abstract_sections: list[AbstractSectionResponse]
+    mesh_terms: list[str]
     doi: str | None
+    topic_ids: list[int]
+    has_abstract: bool
+    in_chat_corpus: bool
+    in_embedding_sample: bool
+    date_precision: str
+    quality_status: str
 
 
 class ArticleListResponse(BaseModel):
-    items: list[ArticleSummaryResponse]
+    items: list[ArticleResponse]
     page: int
     page_size: int
     total: int
+    has_next: bool
+    has_previous: bool
