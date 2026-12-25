@@ -77,9 +77,13 @@ function ArticleTitleButton({ article, onOpen }) {
   );
 }
 
-function ArticleFilters({ filters, topics, onChange, onClear }) {
+function ArticleFilters({ filters, topics, onChange, onClear, onClose }) {
   return (
     <form className="article-filter-panel" onSubmit={(event) => event.preventDefault()}>
+      <div className="article-filter-sheet-heading">
+        <strong>Filters and sorting</strong>
+        <button aria-label="Close article filters" className="button button-outline article-filter-close" onClick={onClose} type="button">Close</button>
+      </div>
       <label className="article-search-field" htmlFor="article-search">
         <span>Search articles</span>
         <input
@@ -245,6 +249,7 @@ function ArticleResults({ query, topics, status, onOpen }) {
 export function ArticleExplorerPage() {
   const [filters, setFilters] = useState(emptyFilters);
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedPmid, setSelectedPmid] = useState(null);
   const openerRef = useRef(null);
 
@@ -279,9 +284,9 @@ export function ArticleExplorerPage() {
 
   const detailStatus = detailQuery.isError
     ? "error"
-    : detailQuery.isLoading || !detailQuery.data
+    : detailQuery.isLoading
       ? "loading"
-      : "success";
+      : detailQuery.data ? "success" : "empty";
 
   return (
     <section className="article-explorer-page" aria-labelledby="articles-title">
@@ -293,7 +298,27 @@ export function ArticleExplorerPage() {
         <span className="article-fixture-note">Placeholder article content</span>
       </header>
 
-      <ArticleFilters filters={filters} onChange={updateFilter} onClear={clearFilters} topics={topics} />
+      <div className="article-filter-controls">
+        <button
+          aria-controls="article-filter-sheet"
+          aria-expanded={filtersOpen}
+          className="button button-outline mobile-filter-toggle"
+          onClick={() => setFiltersOpen(true)}
+          type="button"
+        >
+          Show filters
+        </button>
+        {filtersOpen ? <button aria-label="Close article filters" className="article-filter-backdrop" onClick={() => setFiltersOpen(false)} type="button" /> : null}
+        <div
+          aria-label={filtersOpen ? "Article filters" : undefined}
+          aria-modal={filtersOpen ? "true" : undefined}
+          className={`article-filter-sheet${filtersOpen ? " is-open" : ""}`}
+          id="article-filter-sheet"
+          role={filtersOpen ? "dialog" : undefined}
+        >
+          <ArticleFilters filters={filters} onChange={updateFilter} onClear={clearFilters} onClose={() => setFiltersOpen(false)} topics={topics} />
+        </div>
+      </div>
       <ArticleResults
         onOpen={openArticle}
         query={{ ...articlesQuery, setPage }}

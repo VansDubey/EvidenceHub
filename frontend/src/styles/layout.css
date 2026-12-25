@@ -58,15 +58,48 @@
 
 @media (max-width: 760px) {
   .layout-sidebar { grid-template-columns: 1fr; }
-  .sidebar { min-height: auto; padding: 14px 16px; }
-  .sidebar > .wordmark { margin-bottom: 10px; }
-  .navigation-sidebar { flex-direction: row; overflow-x: auto; }
-  .navigation-sidebar .navigation-link { flex: 0 0 auto; font-size: var(--eh-label-size); }
-  .sidebar-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-  .sidebar-content { padding: 20px 16px; }
+  .sidebar { min-height: auto; padding: 12px 12px 8px; }
+  .sidebar > .wordmark { margin-bottom: 5px; }
+  .sidebar-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+  .sidebar-content { min-width: 0; padding: 16px 12px 92px; }
   .topbar { gap: 12px; padding: 0 14px; }
-  .navigation-topbar { gap: 12px; overflow-x: auto; justify-content: flex-start; }
-  .navigation-topbar .navigation-link { font-size: var(--eh-label-size); }
+  .navigation-topbar { gap: 0; }
   .topbar .wordmark { font-size: 16px; }
   .signout-button { min-width: 64px; padding: 0 8px; font-size: 11px; }
+  .topbar-content > .feature-page { min-height: calc(100vh - 56px); padding: 16px 12px 92px; }
+  .navigation-sidebar, .navigation-topbar {
+    position: fixed;
+    z-index: 200;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    border-top: 1px solid rgba(207, 227, 225, .2);
+    background: var(--eh-navy);
+    padding: 4px 3px env(safe-area-inset-bottom, 0px);
+  }
+  .navigation-sidebar .navigation-link, .navigation-topbar .navigation-link {
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    padding: 4px 2px;
+    color: var(--eh-navlink);
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .navigation-sidebar .navigation-link.is-active, .navigation-topbar .navigation-link.is-active {
+    background: var(--eh-teal);
+    color: #fff;
+  }
+  .navigation-topbar .navigation-link.is-active::after { display: none; }
+  .route-loading { padding: 16px; }
 }

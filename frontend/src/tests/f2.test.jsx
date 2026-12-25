@@ -15,8 +15,9 @@ function renderOverview() {
 }
 
 describe("F2 topic overview", () => {
-  it("shows the specified KPI labels and figures", () => {
+  it("shows the specified KPI labels and figures", async () => {
     renderOverview();
+    await screen.findByText("Unique articles", { selector: ".kpi-label" }, { timeout: 5000 });
 
     expect(screen.getByText("Unique articles", { selector: ".kpi-label" })).toBeTruthy();
     expect(screen.getByText("53,200", { selector: ".kpi-number" })).toBeTruthy();
@@ -32,7 +33,7 @@ describe("F2 topic overview", () => {
 
   it("shows the fixed topic counts as unique articles", async () => {
     renderOverview();
-    await waitFor(() => expect(screen.getByLabelText("22,212 unique articles")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("22,212 unique articles")).toBeTruthy(), { timeout: 5000 });
 
     expect(screen.getByLabelText("16,526 unique articles")).toBeTruthy();
     expect(screen.getByLabelText("13,411 unique articles")).toBeTruthy();

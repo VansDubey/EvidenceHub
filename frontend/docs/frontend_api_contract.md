@@ -81,6 +81,8 @@ ChatMessage = {
   id: string,
   role: "user" | "assistant",
   text: string,
+  question: string,
+  topic_id: number | null,
   citations: Citation[],
   steps: AgentStep[],
   not_found: boolean

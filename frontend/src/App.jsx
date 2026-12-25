@@ -1,14 +1,29 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
-import { LoginPage } from "./auth/LoginPage.jsx";
-import { ArticleExplorerPage } from "./features/articles/ArticleExplorerPage.jsx";
-import { DossierDetailPage, DossiersPage } from "./features/dossiers/DossiersPage.jsx";
-import { ResearchChatPage } from "./features/chat/ResearchChatPage.jsx";
-import { QualityPage } from "./features/quality/QualityPage.jsx";
-import { TopicOverviewPage } from "./features/topics/TopicOverviewPage.jsx";
 import { RouteAwareLayout } from "./components/RouteAwareLayout.jsx";
+import { DataState } from "./components/DataState.jsx";
+
+function lazyNamed(importModule, exportName) {
+  return lazy(() => importModule().then((module) => ({ default: module[exportName] })));
+}
+
+const LoginPage = lazyNamed(() => import("./auth/LoginPage.jsx"), "LoginPage");
+const ArticleExplorerPage = lazyNamed(() => import("./features/articles/ArticleExplorerPage.jsx"), "ArticleExplorerPage");
+const DossiersPage = lazyNamed(() => import("./features/dossiers/DossiersPage.jsx"), "DossiersPage");
+const DossierDetailPage = lazyNamed(() => import("./features/dossiers/DossiersPage.jsx"), "DossierDetailPage");
+const ResearchChatPage = lazyNamed(() => import("./features/chat/ResearchChatPage.jsx"), "ResearchChatPage");
+const QualityPage = lazyNamed(() => import("./features/quality/QualityPage.jsx"), "QualityPage");
+const TopicOverviewPage = lazyNamed(() => import("./features/topics/TopicOverviewPage.jsx"), "TopicOverviewPage");
+
+function RouteLoading() {
+  return <main className="route-loading"><DataState status="loading" /></main>;
+}
+
+function LazyRoute({ children }) {
+  return <Suspense fallback={<RouteLoading />}>{children}</Suspense>;
+}
 
 export function AppProviders({ children, initialUser = null }) {
   const [queryClient] = useState(() => new QueryClient({
@@ -57,16 +72,16 @@ function NotFoundPage() {
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      <Route path="/login" element={<LazyRoute><LoginPage /></LazyRoute>} />
       <Route path="/403" element={<ForbiddenPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<RouteAwareLayout />}>
-          <Route index element={<TopicOverviewPage />} />
-          <Route path="articles" element={<ArticleExplorerPage />} />
-          <Route path="chat" element={<ResearchChatPage />} />
-          <Route path="dossiers" element={<DossiersPage />} />
-          <Route path="dossiers/:id" element={<DossierDetailPage />} />
-          <Route path="quality" element={<QualityPage />} />
+          <Route index element={<LazyRoute><TopicOverviewPage /></LazyRoute>} />
+          <Route path="articles" element={<LazyRoute><ArticleExplorerPage /></LazyRoute>} />
+          <Route path="chat" element={<LazyRoute><ResearchChatPage /></LazyRoute>} />
+          <Route path="dossiers" element={<LazyRoute><DossiersPage /></LazyRoute>} />
+          <Route path="dossiers/:id" element={<LazyRoute><DossierDetailPage /></LazyRoute>} />
+          <Route path="quality" element={<LazyRoute><QualityPage /></LazyRoute>} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

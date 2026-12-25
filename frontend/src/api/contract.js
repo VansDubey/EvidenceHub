@@ -15,7 +15,7 @@
 /** @typedef {{question: string, topic_id: number|null}} ChatRequest */
 /** @typedef {{pmid: string, title: string, journal: string|null, year: number|null, topic_id: number|null}} Citation */
 /** @typedef {{number: number, tool: string, input: string, output: string, status: "complete"|"failed"}} AgentStep */
-/** @typedef {{id: string, role: "user"|"assistant", text: string, citations: Citation[], steps: AgentStep[], not_found: boolean}} ChatMessage */
+/** @typedef {{id: string, role: "user"|"assistant", text: string, question: string, topic_id: number|null, citations: Citation[], steps: AgentStep[], not_found: boolean}} ChatMessage */
 /** @typedef {{id: string, topic_id: number, title: string, summary: string, status: DossierStatus, supporting: {note: string, pmids: string[]}[], contradicting: {note: string, pmids: string[]}[], created_by: string, updated_at: string, agent_trace?: AgentStep[]}} Dossier */
 /** @typedef {{id: string, dossier_id: string, user: string, action: string, comment: string|null, created_at: string}} AuditEntry */
 /** @typedef {{title: string, summary: string, topic_id: number, supporting: {note: string, pmids: string[]}[], contradicting: {note: string, pmids: string[]}[]}} DossierDraftRequest */

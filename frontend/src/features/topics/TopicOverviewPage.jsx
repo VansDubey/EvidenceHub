@@ -121,7 +121,9 @@ function PublicationTrendCard({ topics, trendQueries, status, selectedTopicIds, 
       <DataState
         status={viewStatus}
         title={viewStatus === "empty" ? "No topics selected" : "Trend data unavailable"}
-        message={viewStatus === "empty" ? "Select one or more topics to display publication trends." : "Publication trends could not be loaded."}
+        message={viewStatus === "empty"
+          ? topics.length ? "Select one or more topics to display publication trends." : "No topic records are available for trend comparison."
+          : "Publication trends could not be loaded."}
         onRetry={() => window.location.reload()}
       >
         <label className="multi-select-label" htmlFor="trend-topic-select">Topics to chart</label>
@@ -194,8 +196,8 @@ function TopicCountsCard({ topics, status }) {
       </div>
       <DataState
         status={status === "success" && orderedTopics.length === 0 ? "empty" : status}
-        title="Topics unavailable"
-        message="Topic counts could not be loaded."
+        title={status === "success" && orderedTopics.length === 0 ? "No topics" : "Topics unavailable"}
+        message={status === "success" && orderedTopics.length === 0 ? "No topic records are available." : "Topic counts could not be loaded."}
         onRetry={() => window.location.reload()}
       >
         <ul className="topic-count-list">

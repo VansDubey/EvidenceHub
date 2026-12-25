@@ -28,13 +28,13 @@ describe("F1 application routes", () => {
     ["/dossiers/dossier-draft-[id]", "[Draft dossier title]", "topbar"],
   ])("renders %s in the %s shell", async (path, heading, shell) => {
     const { container } = renderRoute(path);
-    expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: heading }, { timeout: 5000 })).toBeTruthy();
     expect(container.querySelector(`.layout-${shell}`)).toBeTruthy();
   });
 
-  it("renders the login, forbidden, and not-found routes", () => {
+  it("renders the login, forbidden, and not-found routes", async () => {
     const login = renderRoute("/login", null);
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     login.unmount();
 
     const forbidden = renderRoute("/403", null);
@@ -45,16 +45,16 @@ describe("F1 application routes", () => {
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
   });
 
-  it("redirects a signed-out visitor to login", () => {
+  it("redirects a signed-out visitor to login", async () => {
     renderRoute("/articles", null);
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 });
 
 describe("F1 login", () => {
   it("signs in with a mock user and keeps the token in memory", async () => {
     renderRoute("/login", null);
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "user" } });
+    fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "user" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "mock-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -67,7 +67,7 @@ describe("F1 login", () => {
 
   it("supports the mock approver account", async () => {
     renderRoute("/login", null);
-    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "approver" } });
+    fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "approver" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "mock-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(screen.getByText("Approver")).toBeTruthy());

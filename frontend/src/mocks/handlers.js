@@ -96,14 +96,28 @@ export const handlers = [
   http.get(/\/quality$/, () => HttpResponse.json({ items: qualityChecks })),
   http.post(/\/chat$/, async ({ request }) => {
     const body = await request.json();
+    const citationArticle = articles[0];
     return HttpResponse.json({
       id: "message-[id]",
       role: "assistant",
       text: "[Assistant answer]",
       question: body?.question ?? "[Question]",
-      citations: [],
-      steps: [],
-      not_found: true,
+      topic_id: body?.topic_id ?? null,
+      citations: [{
+        pmid: citationArticle.pmid,
+        title: citationArticle.title,
+        journal: citationArticle.journal,
+        year: citationArticle.publication_year,
+        topic_id: citationArticle.topic_ids[0] ?? null,
+      }],
+      steps: [{
+        number: 1,
+        tool: "[Retrieval tool]",
+        input: "[Search input]",
+        output: "[Retrieved source placeholder]",
+        status: "complete",
+      }],
+      not_found: false,
     });
   }),
   http.get(/\/dossiers$/, () => HttpResponse.json({ items: dossiers })),

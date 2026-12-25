@@ -6,6 +6,8 @@ import "./styles/layout.css";
 import "./styles/overview.css";
 import "./styles/articles.css";
 import "./styles/dossiers.css";
+import "./styles/chat.css";
+import "./styles/quality.css";
 
 async function startApp() {
   if (import.meta.env.VITE_USE_MOCKS === "true") {

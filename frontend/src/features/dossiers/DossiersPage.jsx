@@ -19,6 +19,9 @@ const reviewSchema = z.object({
   comment: z.string().trim().min(1, "Enter a rejection comment."),
 });
 
+// TODO(F4): Verify this empty-state wording against the front-end brief.
+const NO_CONTRADICTING_EVIDENCE_MESSAGE = "No contradicting evidence was retrieved for this dossier.";
+
 const statusLabels = {
   draft: "Draft",
   pending_approval: "Pending",
@@ -77,7 +80,7 @@ function EvidenceRows({ kind, records, articles, onOpenArticle }) {
       <p className={`dossier-empty-evidence ${isSupporting ? "is-supporting" : "is-contradicting"}`}>
         {isSupporting
           ? "No supporting evidence has been added."
-          : "No contradicting evidence was retrieved for this dossier."}
+          : NO_CONTRADICTING_EVIDENCE_MESSAGE}
       </p>
     );
   }
@@ -353,7 +356,12 @@ export function DossierDetailPage() {
 
   return (
     <section className="feature-page dossier-detail-page" aria-labelledby="page-title">
-      <DataState status={status} title="Dossier unavailable" message="The dossier could not be loaded." onRetry={() => { dossierQuery.refetch(); topicsQuery.refetch(); articlesQuery.refetch(); }}>
+      <DataState
+        status={status}
+        title={status === "empty" ? "Dossier not found" : "Dossier unavailable"}
+        message={status === "empty" ? "This placeholder dossier has no detail record." : "The dossier could not be loaded."}
+        onRetry={() => { dossierQuery.refetch(); topicsQuery.refetch(); articlesQuery.refetch(); }}
+      >
         {dossier ? <DossierDetailContent
           activeTab={activeTab}
           articles={articles}

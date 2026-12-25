@@ -142,7 +142,12 @@ export function ArticleDetailDrawer({ open, article, status, topics = [], onClos
             <path d="m4 4 10 10M14 4 4 14" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
           </svg>
         </button>
-        <DataState status={status} title="Article unavailable" message="The article details could not be loaded." onRetry={onRetry}>
+        <DataState
+          status={status}
+          title={status === "empty" ? "No article details" : "Article unavailable"}
+          message={status === "empty" ? "No detail record was returned for this PMID." : "The article details could not be loaded."}
+          onRetry={onRetry}
+        >
           {article ? <ArticleDetailContent article={article} topics={topics} /> : null}
         </DataState>
       </aside>
