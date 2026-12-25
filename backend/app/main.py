@@ -1,23 +1,44 @@
-import logging
-
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from .core.config import get_cors_origins
+from .core.logging import (
+    RequestLoggingMiddleware,
+    configure_logging,
+    register_exception_handlers,
+)
 from .database import check_database_connection, get_db
 from .routers.articles import router as articles_router
+from .routers.auth import router as auth_router
+from .routers.dossiers import router as dossiers_router
+from .routers.quality import router as quality_router
 from .routers.topics import router as topics_router
 
-logger = logging.getLogger(__name__)
+logger = configure_logging()
 
 app = FastAPI(
     title="EvidenceHub",
-    description="A biomedical research evidence platform.",
-    version="0.1.0",
+    description="Biomedical literature research evidence platform.",
+    version="0.2.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.add_middleware(RequestLoggingMiddleware)
+register_exception_handlers(app)
+
+app.include_router(auth_router)
 app.include_router(articles_router)
+app.include_router(dossiers_router)
+app.include_router(quality_router)
 app.include_router(topics_router)
 
 
@@ -45,7 +66,7 @@ def read_database_health():
     try:
         check_database_connection()
     except SQLAlchemyError as error:
-        logger.exception("Database health check failed")
+        logger.error("database_health_check_failed")
         raise HTTPException(
             status_code=503,
             detail={"status": "unavailable"},
@@ -60,7 +81,7 @@ def read_database_session_health(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1")).scalar_one()
     except SQLAlchemyError as error:
-        logger.exception("Database session health check failed")
+        logger.error("database_session_health_check_failed")
         raise HTTPException(
             status_code=503,
             detail={"status": "unavailable"},
