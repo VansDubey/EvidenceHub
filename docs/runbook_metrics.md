@@ -236,3 +236,40 @@ WHERE lower(t.gene_name) = 'brca1' AND a.publication_year BETWEEN 2020 AND 2024;
 # Run full backend test suite (run from backend/)
 .\.venv\Scripts\python.exe -m pytest tests -q --tb=short
 ```
+
+---
+
+## 8. Day 3: Backend API, JWT Auth/RBAC & Observability (`AC-10`, `AC-11`)
+
+### Day 3 Step Time Log (`2026-12-25`, UTC)
+
+| Step | Description | UTC Start | UTC End | Duration | Result |
+|---|---|---|---|---|---|
+| 0.1 | Read-only audit of `frontend_api_contract.md`, venv packages, routers & PG `users` | 07:55:37 | 07:55:41 | 4.26 s | Branch `other`; 2 active PG users (`user`, `approver`); identified 3 missing packages |
+| 1.1 | Install `PyJWT`, `python-multipart`, `httpx`; implement JWT auth, RBAC, JSON logging & error handlers | 08:04:09 | 08:05:22 | 1 m 13 s | `PyJWT==2.15.1`, `python-multipart==0.0.37`, `httpx==0.29.0`; 12 OpenAPI paths; `401` + `X-Request-ID` verified |
+| 2.1 | Implement topics, trends, MeSH, articles, and quality-checks services/schemas/routers | 08:13:01 | 08:13:25 | 24 s | 17 OpenAPI paths; smoke-checked `5` topics, `53,200` articles (`8,000` sampled), `7` DQ rules, `brca1` 2020–2024 = `4,002` (`23` unknown), `egfr` 2023 = `1,429`, `hbb` = `237` |
+| 3.1 | Implement dossier workflow (`draft`, list, detail, `PATCH`, `approve`, `reject`, `audit`) | 08:15:51 | 08:16:54 | 1 m 03 s | 23 OpenAPI paths; zero-write smoke verified `401` unauth & `403` for standard `user` on approve/reject |
+| 4.1 | Add `tests/test_api_day3.py` (savepoint rollback); run full backend suite & `git diff --check` | 08:18:52 | 08:19:27 | 35 s | **118 passed, 0 failed, 42 subtests** (14.79 s); live PG before == after; `git diff --check` exit 0 |
+| 4.2 | Append Day 3 metrics to `docs/runbook_metrics.md` & verify Day 3 commit proposal | 08:21:15 | — | — | Logged on branch `other` |
+
+### Installed Dependencies (Day 3)
+
+- `PyJWT==2.15.1` (JWT encoding/decoding)
+- `python-multipart==0.0.37` (FastAPI `OAuth2PasswordRequestForm`)
+- `httpx==0.29.0` (FastAPI `TestClient`)
+
+### Complete OpenAPI Inventory (`23` Paths — `AC-10`)
+
+- **Health (`5`):** `GET /`, `GET /health`, `GET /api/v1/health`, `GET /api/v1/database/health`, `GET /api/v1/database/session-health`
+- **Auth (`4`):** `POST /api/v1/auth/token`, `POST /api/v1/auth/login`, `GET /api/v1/me`, `GET /api/v1/auth/me`
+- **Topics, Trends & MeSH (`4`):** `GET /api/v1/topics`, `GET /api/v1/topics/{topic_id}`, `GET /api/v1/topics/{topic_id}/trends`, `GET /api/v1/topics/{topic_id}/mesh`
+- **Articles (`2`):** `GET /api/v1/articles`, `GET /api/v1/articles/{pmid}`
+- **Quality Checks (`2`):** `GET /api/v1/quality`, `GET /api/v1/quality-checks`
+- **Dossiers & Audit (`6`):** `POST /api/v1/dossiers/draft`, `GET /api/v1/dossiers`, `GET /api/v1/dossiers/{dossier_id}`, `PATCH /api/v1/dossiers/{dossier_id}`, `POST /api/v1/dossiers/{dossier_id}/approve`, `POST /api/v1/dossiers/{dossier_id}/reject`, `GET /api/v1/dossiers/{dossier_id}/audit` *(7 operations across 6 paths)*
+
+### Verification Summary (`AC-10`, `AC-11`, Tests)
+
+- **`AC-10` (OpenAPI & Observability):** `GET /docs` returns `200`; `GET /openapi.json` returns all `23` paths with Pydantic schemas; every response includes `X-Request-ID`; error responses (`401`, `403`, `404`, `422`, `500`) return consistent `{ detail, error_code, request_id }` JSON; stdout logs emit structured JSON (`timestamp`, `level`, `logger`, `message`, `request_id`, `method`, `path`, `status`, `duration_ms`).
+- **`AC-11` (Auth & Server-Side RBAC):** Unauthenticated calls to all protected endpoints return `401` (`WWW-Authenticate: Bearer`); invalid/expired JWTs return `401`; standard `user` calling `POST /api/v1/dossiers/{id}/approve` or `/reject` returns `403`; finalized dossiers (`approved`/`rejected`) reject further `PATCH`/`approve`/`reject` with `409`.
+- **Automated Tests:** **118 passed, 0 failed, 0 skipped, 42 subtests passed** in `14.79 s`.
+- **CI Note for Day 7:** `backend/tests/test_api_day3.py` runs against the configured PostgreSQL database inside an outer transaction (`join_transaction_mode="create_savepoint"`) rolled back in `tearDown` (verified 0 persistent rows written to `users`, `dossiers`, `dossier_citations`, `audit_log`, `agent_runs`). In Day 7 GitHub Actions CI, provide a PostgreSQL service container seeded with schema + sample data before running `pytest`.
